@@ -1,0 +1,1683 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>iPhone Bio Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#07070c;--surface:#0f0f17;--surface2:#161620;--surface3:#1e1e2a;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.12);
+  --text:#f0f0f8;--muted:#6b6b88;--muted2:#9090b0;
+  --accent:#7c6bff;--accent-glow:rgba(124,107,255,0.3);
+  --red:#f87171;--green:#4ade80;--orange:#fb923c;
+  --mono:'Space Mono',monospace;--sans:'Sora',sans-serif;
+  --r:10px;--r2:14px;
+}
+html,body{width:100%;height:100%;overflow:hidden;font-family:var(--sans);background:var(--bg);color:var(--text)}
+
+/* ── LAYOUT ── */
+.app{display:grid;grid-template-columns:340px 1fr;height:100vh;overflow:hidden}
+
+/* ── PANEL ── */
+.panel{
+  background:var(--surface);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  overflow:hidden;
+}
+.panel-header{
+  padding:16px 18px 14px;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  flex-shrink:0;
+}
+.panel-logo{font-family:var(--mono);font-size:13px;font-weight:700;letter-spacing:.06em;display:flex;align-items:center;gap:8px}
+.logo-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent);animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+
+.panel-tabs{display:flex;padding:10px 12px;gap:4px;border-bottom:1px solid var(--border);flex-shrink:0}
+.tab{
+  flex:1;padding:7px 4px;
+  background:transparent;border:1px solid transparent;
+  border-radius:8px;font-family:var(--mono);font-size:9px;
+  letter-spacing:.06em;text-transform:uppercase;
+  color:var(--muted);cursor:pointer;transition:all .2s;text-align:center;
+}
+.tab:hover{color:var(--text);border-color:var(--border2)}
+.tab.active{background:var(--surface3);color:var(--text);border-color:var(--border2)}
+
+.panel-scroll{flex:1;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--surface3) transparent}
+.panel-scroll::-webkit-scrollbar{width:3px}
+.panel-scroll::-webkit-scrollbar-thumb{background:var(--surface3);border-radius:2px}
+
+.tab-pane{display:none;padding:14px 16px;flex-direction:column;gap:12px}
+.tab-pane.active{display:flex}
+
+/* ── FORM ── */
+.section-label{
+  font-family:var(--mono);font-size:9px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--muted);
+  display:flex;align-items:center;gap:8px;margin-bottom:2px;
+}
+.section-label::after{content:'';flex:1;height:1px;background:var(--border)}
+
+.field{display:flex;flex-direction:column;gap:5px}
+label{font-size:11px;color:var(--muted2);letter-spacing:.03em}
+input[type=text],input[type=url],textarea,select{
+  background:var(--surface2);border:1px solid var(--border2);
+  color:var(--text);font-family:var(--sans);font-size:13px;
+  padding:8px 11px;border-radius:8px;outline:none;width:100%;
+  transition:border-color .2s,box-shadow .2s;
+}
+input[type=text]:focus,input[type=url]:focus,textarea:focus{
+  border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow);
+}
+textarea{resize:vertical;min-height:64px;line-height:1.55}
+select{cursor:pointer}
+input[type=file]{display:none}
+
+/* ── AVATAR UPLOAD ── */
+.avatar-upload{
+  display:flex;align-items:center;gap:12px;
+  background:var(--surface2);border:1px dashed var(--border2);
+  border-radius:var(--r2);padding:12px;cursor:pointer;
+  transition:border-color .2s;
+}
+.avatar-upload:hover{border-color:var(--accent)}
+.av-thumb{
+  width:52px;height:52px;border-radius:50%;
+  background:var(--surface3);border:2px solid var(--border2);
+  display:flex;align-items:center;justify-content:center;
+  font-size:22px;overflow:hidden;flex-shrink:0;position:relative;
+}
+.av-thumb img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.av-info p{font-size:12px;color:var(--muted2);line-height:1.5}
+.av-info span{font-size:11px;color:var(--muted);display:block;margin-top:2px}
+
+/* ── COLOR DOTS ── */
+.colors{display:flex;flex-wrap:wrap;gap:7px;padding:2px 0}
+.cdot{
+  width:26px;height:26px;border-radius:50%;cursor:pointer;
+  border:2px solid transparent;transition:transform .2s,border-color .2s;
+  flex-shrink:0;
+}
+.cdot:hover{transform:scale(1.15)}
+.cdot.active{border-color:#fff;transform:scale(1.1)}
+
+/* ── TOGGLE ── */
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:2px 0}
+.toggle-label{font-size:13px;color:var(--text)}
+.toggle{width:38px;height:21px;background:var(--surface3);border-radius:11px;position:relative;cursor:pointer;transition:background .25s;flex-shrink:0}
+.toggle.on{background:var(--accent)}
+.toggle::after{content:'';position:absolute;width:15px;height:15px;background:#fff;border-radius:50%;top:3px;left:3px;transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
+.toggle.on::after{transform:translateX(17px)}
+
+/* ── RANGE ── */
+.range-row{display:flex;align-items:center;gap:10px}
+input[type=range]{
+  -webkit-appearance:none;flex:1;height:4px;
+  background:var(--surface3);border-radius:2px;outline:none;cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:14px;height:14px;border-radius:50%;
+  background:var(--accent);cursor:pointer;
+}
+.range-val{font-family:var(--mono);font-size:11px;color:var(--muted);min-width:32px;text-align:right}
+
+/* ── APPS LIST ── */
+.apps-list{display:flex;flex-direction:column;gap:7px}
+.app-row{
+  display:flex;align-items:center;gap:8px;
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:10px;padding:8px 10px;
+  transition:border-color .2s;
+}
+.app-row:hover{border-color:var(--border2)}
+.app-row-emoji{
+  width:34px;height:34px;border-radius:9px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;flex-shrink:0;cursor:pointer;
+  background:var(--surface3);border:1px solid var(--border2);
+  transition:background .2s;
+  position:relative;
+}
+.app-row-emoji:hover{background:var(--surface)}
+.app-row-fields{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
+.app-row-fields input{
+  padding:5px 8px;font-size:12px;border-radius:6px;
+  background:var(--surface3);border-color:var(--border);
+}
+.app-row-fields input:focus{border-color:var(--accent);box-shadow:none}
+.app-row-del{
+  background:transparent;border:none;color:var(--muted);
+  cursor:pointer;font-size:16px;padding:2px;
+  transition:color .2s;line-height:1;flex-shrink:0;
+}
+.app-row-del:hover{color:var(--red)}
+
+.drag-handle{
+  color:var(--muted);font-size:12px;cursor:grab;padding:0 2px;
+  flex-shrink:0;user-select:none;
+}
+.drag-handle:active{cursor:grabbing}
+
+.add-app-btn{
+  width:100%;background:transparent;border:1px dashed var(--border2);
+  color:var(--muted);font-family:var(--sans);font-size:12px;
+  padding:9px;border-radius:9px;cursor:pointer;
+  transition:all .2s;display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.add-app-btn:hover{border-color:var(--accent);color:var(--accent);background:rgba(124,107,255,.05)}
+
+/* ── BADGES ── */
+.badges-wrap{display:flex;flex-wrap:wrap;gap:6px}
+.badge-tog{
+  padding:4px 10px;border-radius:20px;font-size:11px;font-family:var(--mono);
+  cursor:pointer;border:1px solid var(--border2);background:var(--surface2);
+  color:var(--muted);transition:all .2s;user-select:none;
+}
+.badge-tog:hover{color:var(--text)}
+.badge-tog.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+/* ── THEME GRID ── */
+.theme-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.th-opt{
+  aspect-ratio:1;border-radius:10px;cursor:pointer;
+  border:2px solid transparent;position:relative;overflow:hidden;
+  transition:transform .2s,border-color .2s;
+}
+.th-opt:hover{transform:scale(1.06)}
+.th-opt.active{border-color:#fff}
+.th-opt::after{
+  content:attr(data-n);
+  position:absolute;bottom:4px;left:0;right:0;
+  text-align:center;font-size:8px;font-family:var(--mono);
+  color:rgba(255,255,255,.65);letter-spacing:.04em;
+}
+
+/* ── EFFECT GRID ── */
+.fx-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.fx-btn{
+  background:var(--surface2);border:1px solid var(--border);
+  color:var(--muted);font-family:var(--mono);font-size:9px;
+  letter-spacing:.05em;padding:9px 4px;border-radius:9px;
+  cursor:pointer;text-align:center;transition:all .2s;
+}
+.fx-btn .fi{font-size:17px;display:block;margin-bottom:3px}
+.fx-btn:hover{border-color:var(--border2);color:var(--text)}
+.fx-btn.active{border-color:var(--accent);color:var(--accent);background:rgba(124,107,255,.08)}
+
+/* ── EMOJI PICKER ── */
+.emoji-picker{
+  position:fixed;z-index:9999;
+  background:var(--surface);border:1px solid var(--border2);
+  border-radius:12px;padding:10px;
+  display:grid;grid-template-columns:repeat(6,1fr);gap:4px;
+  box-shadow:0 20px 60px rgba(0,0,0,.6);
+  max-width:200px;
+}
+.ep-emoji{
+  width:30px;height:30px;border-radius:6px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;cursor:pointer;
+  transition:background .15s;
+}
+.ep-emoji:hover{background:var(--surface3)}
+
+/* ── EXPORT SECTION ── */
+.panel-footer{
+  padding:12px 16px;border-top:1px solid var(--border);
+  display:flex;gap:8px;flex-shrink:0;
+}
+.btn{
+  font-family:var(--sans);font-size:12px;font-weight:500;
+  padding:9px 14px;border-radius:9px;cursor:pointer;
+  border:none;transition:all .2s;display:flex;align-items:center;gap:6px;
+}
+.btn-primary{
+  flex:1;background:var(--accent);color:#fff;
+  box-shadow:0 0 20px rgba(124,107,255,.3);justify-content:center;
+}
+.btn-primary:hover{background:#6b5ce7;transform:translateY(-1px);box-shadow:0 4px 24px rgba(124,107,255,.45)}
+.btn-ghost{
+  background:transparent;color:var(--muted);
+  border:1px solid var(--border2);justify-content:center;
+}
+.btn-ghost:hover{background:var(--surface2);color:var(--text)}
+
+/* ── PREVIEW ── */
+.preview{
+  background:var(--bg);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  overflow:hidden;position:relative;
+}
+.preview-bg{
+  position:absolute;inset:0;
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(124,107,255,.2) 0%,transparent 55%),
+    radial-gradient(ellipse at 85% 85%,rgba(244,114,182,.12) 0%,transparent 40%),
+    radial-gradient(ellipse at 10% 75%,rgba(34,211,238,.1) 0%,transparent 40%);
+  pointer-events:none;
+}
+.preview-grid{
+  position:absolute;inset:0;
+  background-image:
+    linear-gradient(rgba(255,255,255,.015) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.015) 1px,transparent 1px);
+  background-size:44px 44px;
+  pointer-events:none;
+}
+
+/* ── IPHONE ── */
+.iphone-wrap{position:relative;z-index:1;perspective:1200px}
+.iphone{
+  width:300px;height:618px;
+  background:linear-gradient(160deg,#1c1c26 0%,#101018 40%,#0c0c14 100%);
+  border-radius:48px;position:relative;overflow:hidden;
+  border:1.5px solid rgba(255,255,255,.13);
+  box-shadow:
+    0 40px 100px rgba(0,0,0,.65),
+    0 0 60px var(--phone-glow,rgba(124,107,255,.25)),
+    inset 0 1px 0 rgba(255,255,255,.1),
+    inset 0 -1px 0 rgba(0,0,0,.4);
+  transition:transform .5s cubic-bezier(.34,1.2,.64,1),box-shadow .5s ease;
+  transform-style:preserve-3d;
+}
+.iphone::before{
+  content:'';position:absolute;inset:0;border-radius:48px;
+  background:linear-gradient(135deg,rgba(255,255,255,.12) 0%,transparent 35%,transparent 70%,rgba(255,255,255,.04) 100%);
+  pointer-events:none;z-index:10;
+}
+.iphone::after{
+  content:'';position:absolute;right:-3px;top:120px;
+  width:3px;height:56px;
+  background:linear-gradient(180deg,#28283a 0%,#16161e 100%);
+  border-radius:0 3px 3px 0;
+}
+
+/* Dynamic Island */
+.di{
+  position:absolute;top:12px;left:50%;transform:translateX(-50%);
+  width:100px;height:28px;background:#000;border-radius:18px;z-index:20;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  transition:width .4s cubic-bezier(.34,1.56,.64,1),height .4s cubic-bezier(.34,1.56,.64,1),border-radius .4s ease;
+  overflow:hidden;
+}
+.di.expand{width:200px;height:44px;border-radius:22px}
+.di-cam{width:8px;height:8px;border-radius:50%;background:#111;border:1px solid rgba(255,255,255,.1)}
+.di-led{width:5px;height:5px;border-radius:50%;background:rgba(124,107,255,.7);box-shadow:0 0 6px rgba(124,107,255,.9);animation:led 3s ease-in-out infinite}
+@keyframes led{0%,100%{opacity:.6}50%{opacity:1;box-shadow:0 0 10px rgba(124,107,255,1)}}
+.di-notif{display:none;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;color:#fff;white-space:nowrap}
+.di.expand .di-notif{display:flex}
+.di.expand .di-cam,.di.expand .di-led{display:none}
+
+/* Screen */
+.screen{position:absolute;inset:0;border-radius:48px;overflow:hidden}
+
+/* Status bar */
+.sbar{
+  position:absolute;top:0;left:0;right:0;height:52px;
+  display:flex;align-items:flex-end;justify-content:space-between;
+  padding:0 24px 7px;z-index:5;
+}
+.sbar-time{font-family:var(--mono);font-size:13px;font-weight:700;color:#fff;letter-spacing:.02em}
+.sbar-icons{display:flex;align-items:center;gap:4px}
+.bat{width:20px;height:10px;border:1.5px solid rgba(255,255,255,.55);border-radius:2.5px;display:flex;align-items:center;padding:1.5px;position:relative}
+.bat::after{content:'';position:absolute;right:-3.5px;top:50%;transform:translateY(-50%);width:2px;height:5px;background:rgba(255,255,255,.45);border-radius:0 1px 1px 0}
+.bat-fill{height:100%;width:70%;background:#4ade80;border-radius:1.5px}
+
+/* Home screen */
+.hs{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;
+  padding:52px 0 0;
+  transition:transform .48s cubic-bezier(.4,0,.2,1),opacity .35s ease;
+}
+.hs.gone{transform:translateX(-100%) scale(.95);opacity:0}
+
+/* Wallpaper */
+.wp{position:absolute;inset:0;z-index:0;transition:background .4s ease}
+
+/* Profile */
+.bio-profile{
+  position:relative;z-index:2;
+  display:flex;flex-direction:column;align-items:center;
+  padding:8px 22px 12px;
+}
+.bio-ring{position:relative;width:72px;height:72px;margin-bottom:10px}
+.bio-ring-glow{
+  position:absolute;inset:-4px;border-radius:50%;
+  background:conic-gradient(from 0deg,var(--accent) 0%,#f472b6 33%,#22d3ee 66%,var(--accent) 100%);
+  animation:spin 4s linear infinite;
+  transition:opacity .3s;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.bio-ring-mask{position:absolute;inset:3px;border-radius:50%;background:#0a0810;z-index:0}
+.bio-av{
+  position:relative;z-index:1;width:100%;height:100%;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  background:rgba(124,107,255,.12);font-size:28px;overflow:hidden;
+}
+.bio-av img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.bio-name{
+  font-size:17px;font-weight:700;letter-spacing:-.02em;color:#fff;
+  margin-bottom:2px;text-shadow:0 0 20px var(--accent-glow);
+  transition:all .2s;
+}
+.bio-sub{font-size:10px;color:rgba(255,255,255,.4);letter-spacing:.05em;margin-bottom:6px}
+.bio-desc{
+  font-size:11px;color:rgba(255,255,255,.6);line-height:1.55;
+  text-align:center;margin-bottom:7px;
+  display:none;
+}
+.bio-badges{display:flex;flex-wrap:wrap;justify-content:center;gap:3px}
+.bio-badge{
+  padding:2px 7px;background:rgba(124,107,255,.12);
+  border:1px solid rgba(124,107,255,.28);border-radius:20px;
+  font-size:8.5px;font-family:var(--mono);
+  color:rgba(167,139,250,.9);letter-spacing:.03em;
+  transition:background .3s,border-color .3s;
+}
+
+/* App grid label */
+.grid-lbl{
+  position:relative;z-index:2;
+  font-family:var(--mono);font-size:8px;letter-spacing:.1em;
+  color:rgba(255,255,255,.22);text-transform:uppercase;
+  padding:0 20px;margin-bottom:7px;
+}
+
+/* App grid */
+.app-grid{
+  position:relative;z-index:2;
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:12px 6px;padding:0 16px;
+}
+.ag-icon{
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  cursor:pointer;-webkit-tap-highlight-color:transparent;
+  animation:iconIn .5s cubic-bezier(.34,1.56,.64,1) both;
+}
+@keyframes iconIn{from{opacity:0;transform:scale(.5) translateY(8px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.ag-icon:active .ag-box{transform:scale(.86)}
+.ag-box{
+  width:52px;height:52px;border-radius:13px;
+  display:flex;align-items:center;justify-content:center;font-size:22px;
+  position:relative;overflow:hidden;
+  transition:transform .18s cubic-bezier(.34,1.56,.64,1),box-shadow .3s ease;
+}
+.ag-box::before{
+  content:'';position:absolute;inset:0;border-radius:13px;
+  background:linear-gradient(135deg,rgba(255,255,255,.2) 0%,transparent 50%);
+  pointer-events:none;
+}
+.ag-box:hover{transform:scale(1.12) translateY(-3px)}
+.ag-lbl{font-size:8.5px;font-weight:500;color:rgba(255,255,255,.72);text-align:center;max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Dock */
+.dock{
+  position:absolute;bottom:18px;left:18px;right:18px;z-index:5;
+  background:rgba(255,255,255,.07);backdrop-filter:blur(20px);
+  -webkit-backdrop-filter:blur(20px);
+  border:1px solid rgba(255,255,255,.1);border-radius:22px;
+  padding:9px;display:flex;justify-content:space-around;align-items:center;
+}
+
+/* App screens */
+.ascreen{
+  position:absolute;inset:0;border-radius:48px;overflow:hidden;z-index:15;
+  transform:scale(.92) translateY(100%);opacity:0;
+  transition:transform .5s cubic-bezier(.32,.72,0,1),opacity .38s ease;
+  pointer-events:none;
+}
+.ascreen.open{transform:scale(1) translateY(0);opacity:1;pointer-events:all}
+.ascreen.closing{transform:scale(.9) translateY(80%);opacity:0}
+.ascreen-inner{width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden}
+.ascreen-header{
+  display:flex;align-items:center;padding:58px 18px 12px;gap:10px;
+  flex-shrink:0;position:relative;z-index:2;
+}
+.back-btn{
+  width:30px;height:30px;background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.1);border-radius:9px;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;font-size:14px;flex-shrink:0;
+  transition:background .2s,transform .2s;
+}
+.back-btn:hover{background:rgba(255,255,255,.14);transform:scale(1.08)}
+.back-btn:active{transform:scale(.9)}
+.ascreen-title{font-size:16px;font-weight:700;flex:1}
+.ascreen-ico{font-size:20px}
+.ascreen-body{flex:1;overflow-y:auto;padding:0 18px 36px;scrollbar-width:none}
+.ascreen-body::-webkit-scrollbar{display:none}
+
+/* Home indicator */
+.hi{
+  position:absolute;bottom:6px;left:50%;transform:translateX(-50%);
+  width:110px;height:4px;background:rgba(255,255,255,.28);border-radius:2px;z-index:20;
+  cursor:pointer;transition:width .2s,background .2s;
+}
+.hi:hover{width:120px;background:rgba(255,255,255,.5)}
+
+/* ── GITHUB APP ── */
+.gh-wrap{background:#0d1117}
+.gh-wrap .ascreen-header{background:linear-gradient(180deg,#161b22 0%,transparent)}
+.gh-card{
+  background:#161b22;border:1px solid #30363d;border-radius:12px;
+  padding:14px;margin-bottom:12px;
+  animation:slideUp .4s cubic-bezier(.34,1.56,.64,1) .05s both;
+}
+.gh-av{
+  width:44px;height:44px;border-radius:50%;
+  background:linear-gradient(135deg,var(--accent),#f472b6);
+  display:flex;align-items:center;justify-content:center;
+  font-size:20px;margin-bottom:8px;overflow:hidden;
+}
+.gh-av img{width:100%;height:100%;object-fit:cover}
+.gh-name{font-size:15px;font-weight:700;color:#e6edf3;margin-bottom:1px}
+.gh-handle{font-size:11px;color:#8b949e;font-family:var(--mono);margin-bottom:6px}
+.gh-bio-txt{font-size:11px;color:#b0bcc8;line-height:1.5;margin-bottom:10px}
+.gh-stats{display:flex;gap:14px}
+.gh-stat-n{font-size:14px;font-weight:700;color:#e6edf3;font-family:var(--mono)}
+.gh-stat-l{font-size:9px;color:#8b949e;letter-spacing:.03em}
+.gh-repo{
+  background:#161b22;border:1px solid #30363d;border-radius:10px;
+  padding:11px 13px;margin-bottom:7px;cursor:pointer;
+  transition:border-color .2s,background .2s;
+  animation:slideUp .4s cubic-bezier(.34,1.56,.64,1) both;
+}
+.gh-repo:hover{border-color:#7c6bff;background:rgba(124,107,255,.04)}
+.gh-repo-name{font-size:12px;font-weight:600;color:#7c6bff;margin-bottom:2px;font-family:var(--mono)}
+.gh-repo-desc{font-size:10.5px;color:#8b949e;margin-bottom:6px}
+.gh-repo-meta{display:flex;align-items:center;gap:10px}
+.gh-ldot{width:7px;height:7px;border-radius:50%;display:inline-block}
+.gh-lang{font-size:9.5px;color:#8b949e;display:flex;align-items:center;gap:3px}
+.gh-stars{font-size:9.5px;color:#8b949e}
+.contrib-lbl{font-size:9px;color:#8b949e;margin:12px 0 5px;font-family:var(--mono);letter-spacing:.04em;animation:slideUp .4s .35s both}
+.contrib-grid{display:flex;flex-wrap:wrap;gap:2px;animation:slideUp .4s .4s both}
+.cc{width:8px;height:8px;border-radius:1.5px}
+.open-btn{
+  display:block;text-align:center;margin-top:14px;
+  padding:10px 20px;background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.1);border-radius:10px;
+  color:#fff;text-decoration:none;font-family:var(--sans);font-size:12px;font-weight:500;
+  transition:background .2s;cursor:pointer;
+}
+.open-btn:hover{background:rgba(255,255,255,.12)}
+
+/* ── TELEGRAM APP ── */
+.tg-wrap{background:#0e1621}
+.tg-wrap .ascreen-header{background:linear-gradient(180deg,#17212b 0%,transparent);padding-bottom:0}
+.tg-chat-hdr{
+  background:#17212b;padding:10px 14px;
+  display:flex;align-items:center;gap:9px;
+  border-bottom:1px solid rgba(255,255,255,.04);
+  animation:slideUp .4s .05s both;
+}
+.tg-av{
+  width:38px;height:38px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;flex-shrink:0;overflow:hidden;
+}
+.tg-av img{width:100%;height:100%;object-fit:cover}
+.tg-cn{font-size:13px;font-weight:600;color:#fff}
+.tg-online{font-size:9px;color:#7c6bff}
+.tg-msgs{display:flex;flex-direction:column;gap:7px;padding:12px 0}
+.tg-m{
+  max-width:82%;padding:7px 11px;border-radius:13px;
+  font-size:11.5px;line-height:1.5;
+  animation:msgPop .4s cubic-bezier(.34,1.56,.64,1) both;
+}
+@keyframes msgPop{from{opacity:0;transform:scale(.8) translateY(6px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.tg-in{
+  align-self:flex-start;background:#17212b;
+  border:1px solid rgba(255,255,255,.05);color:rgba(255,255,255,.85);
+  border-radius:3px 13px 13px 13px;
+}
+.tg-out{
+  align-self:flex-end;background:linear-gradient(135deg,var(--accent),#6b5ce7);
+  color:#fff;border-radius:13px 3px 13px 13px;
+  box-shadow:0 2px 10px rgba(124,107,255,.3);
+}
+.tg-t{font-size:8.5px;opacity:.5;margin-top:2px;text-align:right;font-family:var(--mono)}
+.tg-typing{display:flex;align-items:center;gap:3px;padding:9px 12px;max-width:60px;align-self:flex-start}
+.tg-dot{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.4);animation:tdot 1.2s ease-in-out infinite}
+.tg-dot:nth-child(2){animation-delay:.2s}
+.tg-dot:nth-child(3){animation-delay:.4s}
+@keyframes tdot{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-4px);opacity:1}}
+.tg-input-bar{
+  padding:8px 14px;background:rgba(14,22,33,.95);
+  backdrop-filter:blur(12px);display:flex;align-items:center;gap:7px;
+  border-top:1px solid rgba(255,255,255,.04);
+}
+.tg-inp{
+  flex:1;background:#17212b;border:1px solid rgba(255,255,255,.06);
+  border-radius:18px;padding:7px 12px;font-size:11px;
+  color:rgba(255,255,255,.5);font-family:var(--sans);outline:none;
+}
+.tg-send{
+  width:28px;height:28px;background:linear-gradient(135deg,var(--accent),#6b5ce7);
+  border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:12px;cursor:pointer;box-shadow:0 2px 8px rgba(124,107,255,.4);
+  transition:transform .2s;
+}
+.tg-send:hover{transform:scale(1.12)}
+
+/* ── GENERIC APP ── */
+.gen-body{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-height:100%;gap:10px;text-align:center;padding:20px;
+}
+.gen-ico{font-size:54px;margin-bottom:6px}
+.gen-ttl{font-size:18px;font-weight:700;color:#fff}
+.gen-sub{font-size:12px;color:rgba(255,255,255,.45);line-height:1.55}
+
+@keyframes slideUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── TOAST ── */
+.toast{
+  position:fixed;bottom:24px;left:50%;
+  transform:translateX(-50%) translateY(60px);
+  background:var(--surface);border:1px solid var(--border2);
+  color:var(--text);font-family:var(--mono);font-size:11px;
+  letter-spacing:.04em;padding:9px 18px;border-radius:8px;z-index:9000;
+  transition:transform .3s cubic-bezier(.34,1.56,.64,1);white-space:nowrap;
+}
+.toast.show{transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+<!-- ══ PANEL ══ -->
+<div class="panel">
+  <div class="panel-header">
+    <div class="panel-logo"><div class="logo-dot"></div>BIOCRAFT</div>
+    <div style="font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:.06em">LIVE EDITOR</div>
+  </div>
+
+  <div class="panel-tabs">
+    <button class="tab active" onclick="switchTab('profile',this)">👤 PROFILE</button>
+    <button class="tab" onclick="switchTab('apps',this)">📱 APPS</button>
+    <button class="tab" onclick="switchTab('style',this)">🎨 STYLE</button>
+  </div>
+
+  <div class="panel-scroll">
+
+    <!-- ─ PROFILE TAB ─ -->
+    <div class="tab-pane active" id="tab-profile">
+
+      <div class="section-label">аватар</div>
+      <div class="avatar-upload" onclick="document.getElementById('av-file').click()">
+        <div class="av-thumb" id="av-thumb">🦋</div>
+        <div class="av-info">
+          <p>Нажми для загрузки фото</p>
+          <span>JPG, PNG, GIF — до 5MB</span>
+        </div>
+      </div>
+      <input type="file" id="av-file" accept="image/*" onchange="handleAv(this)">
+
+      <div class="section-label">имя и bio</div>
+      <div class="field">
+        <label>Имя / Ник</label>
+        <input type="text" id="f-name" value="Anarchtrap" oninput="s.name=this.value;render()">
+      </div>
+      <div class="field">
+        <label>Подзаголовок</label>
+        <input type="text" id="f-sub" value="developer · designer" oninput="s.sub=this.value;render()">
+      </div>
+      <div class="field">
+        <label>Биография (необязательно)</label>
+        <textarea id="f-bio" oninput="s.bio=this.value;render()" placeholder="Расскажи о себе..."></textarea>
+      </div>
+      <div class="toggle-row">
+        <span class="toggle-label" style="font-size:12px">Показывать bio</span>
+        <div class="toggle" id="tg-bio" onclick="toggleOpt('showBio','tg-bio')"></div>
+      </div>
+
+      <div class="section-label">бейджи</div>
+      <div class="badges-wrap">
+        <div class="badge-tog" data-b="🎮 gamer" onclick="togBadge(this)">🎮 gamer</div>
+        <div class="badge-tog on" data-b="🎨 creative" onclick="togBadge(this)">🎨 creative</div>
+        <div class="badge-tog on" data-b="💻 dev" onclick="togBadge(this)">💻 dev</div>
+        <div class="badge-tog" data-b="☕ coffee" onclick="togBadge(this)">☕ coffee</div>
+        <div class="badge-tog" data-b="🌙 night owl" onclick="togBadge(this)">🌙 night owl</div>
+        <div class="badge-tog" data-b="✈️ traveler" onclick="togBadge(this)">✈️ traveler</div>
+        <div class="badge-tog" data-b="🔥 hot" onclick="togBadge(this)">🔥 hot</div>
+        <div class="badge-tog" data-b="open to work" onclick="togBadge(this)">open to work</div>
+      </div>
+
+      <div class="section-label">кольцо аватара</div>
+      <div class="toggle-row">
+        <span class="toggle-label" style="font-size:12px">Анимированное кольцо</span>
+        <div class="toggle on" id="tg-ring" onclick="toggleOpt('showRing','tg-ring')"></div>
+      </div>
+    </div>
+
+    <!-- ─ APPS TAB ─ -->
+    <div class="tab-pane" id="tab-apps">
+      <div class="section-label">иконки</div>
+      <div style="font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:4px">Нажми на эмодзи — выбери другое. Перетаскивай строки чтобы изменить порядок.</div>
+      <div class="apps-list" id="apps-list"></div>
+      <button class="add-app-btn" onclick="addApp()">+ добавить приложение</button>
+
+      <div class="section-label">док (нижний)</div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:4px">Первые 4 приложения попадают в док</div>
+      <div class="toggle-row">
+        <span class="toggle-label" style="font-size:12px">Показывать док</span>
+        <div class="toggle on" id="tg-dock" onclick="toggleOpt('showDock','tg-dock')"></div>
+      </div>
+    </div>
+
+    <!-- ─ STYLE TAB ─ -->
+    <div class="tab-pane" id="tab-style">
+      <div class="section-label">тема</div>
+      <div class="theme-grid" id="theme-grid">
+        <div class="th-opt active" data-t="dark" data-n="DARK" style="background:linear-gradient(135deg,#0d0d14,#1a1a24)" onclick="setTheme(this)"></div>
+        <div class="th-opt" data-t="void" data-n="VOID" style="background:linear-gradient(135deg,#000,#0a0a0a)" onclick="setTheme(this)"></div>
+        <div class="th-opt" data-t="neon" data-n="NEON" style="background:linear-gradient(135deg,#05010f,#150530)" onclick="setTheme(this)"></div>
+        <div class="th-opt" data-t="aurora" data-n="AURORA" style="background:linear-gradient(135deg,#061018,#041a0e)" onclick="setTheme(this)"></div>
+        <div class="th-opt" data-t="rose" data-n="ROSE" style="background:linear-gradient(135deg,#120810,#1e0812)" onclick="setTheme(this)"></div>
+        <div class="th-opt" data-t="slate" data-n="SLATE" style="background:linear-gradient(135deg,#0c0f18,#121828)" onclick="setTheme(this)"></div>
+        <div class="th-opt" data-t="coffee" data-n="COFFEE" style="background:linear-gradient(135deg,#100d08,#1a1208)" onclick="setTheme(this)"></div>
+        <div class="th-opt" data-t="ice" data-n="ICE" style="background:linear-gradient(135deg,#070e18,#0a1220)" onclick="setTheme(this)"></div>
+      </div>
+
+      <div class="section-label">акцент</div>
+      <div class="colors" id="accents">
+        <div class="cdot active" data-c="#7c6bff" style="background:#7c6bff" onclick="setAccent(this)"></div>
+        <div class="cdot" data-c="#22d3ee" style="background:#22d3ee" onclick="setAccent(this)"></div>
+        <div class="cdot" data-c="#4ade80" style="background:#4ade80" onclick="setAccent(this)"></div>
+        <div class="cdot" data-c="#f472b6" style="background:#f472b6" onclick="setAccent(this)"></div>
+        <div class="cdot" data-c="#fb923c" style="background:#fb923c" onclick="setAccent(this)"></div>
+        <div class="cdot" data-c="#facc15" style="background:#facc15" onclick="setAccent(this)"></div>
+        <div class="cdot" data-c="#f87171" style="background:#f87171" onclick="setAccent(this)"></div>
+        <div class="cdot" data-c="#e879f9" style="background:#e879f9" onclick="setAccent(this)"></div>
+        <div class="cdot" data-c="#38bdf8" style="background:#38bdf8" onclick="setAccent(this)"></div>
+        <div class="cdot" data-c="#a3e635" style="background:#a3e635" onclick="setAccent(this)"></div>
+        <div class="cdot" data-c="#fff" style="background:#fff;border:1px solid rgba(255,255,255,.2)" onclick="setAccent(this)"></div>
+      </div>
+
+      <div class="section-label">эффект фона</div>
+      <div class="fx-grid">
+        <button class="fx-btn active" data-fx="none" onclick="setFx(this)"><span class="fi">✦</span>NONE</button>
+        <button class="fx-btn" data-fx="gradient" onclick="setFx(this)"><span class="fi">◉</span>GRADIENT</button>
+        <button class="fx-btn" data-fx="grid" onclick="setFx(this)"><span class="fi">▦</span>GRID</button>
+        <button class="fx-btn" data-fx="scanlines" onclick="setFx(this)"><span class="fi">≡</span>SCAN</button>
+        <button class="fx-btn" data-fx="particles" onclick="setFx(this)"><span class="fi">✺</span>PTCLS</button>
+        <button class="fx-btn" data-fx="noise" onclick="setFx(this)"><span class="fi">▒</span>NOISE</button>
+      </div>
+
+      <div class="section-label">скругление кнопок</div>
+      <div class="range-row">
+        <input type="range" min="8" max="32" value="13" id="r-rad" oninput="s.rad=+this.value;document.getElementById('rv').textContent=this.value+'px';render()">
+        <span class="range-val" id="rv">13px</span>
+      </div>
+
+      <div class="section-label">glow телефона</div>
+      <div class="range-row">
+        <input type="range" min="0" max="100" value="35" id="r-glow" oninput="setGlowIntensity(+this.value)">
+        <span class="range-val" id="gv">35%</span>
+      </div>
+
+      <div class="section-label">параметры</div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div class="toggle-row">
+          <span class="toggle-label" style="font-size:12px">Анимация кольца аватара</span>
+          <div class="toggle on" id="tg-ring2" onclick="toggleOpt('showRing','tg-ring2','tg-ring')"></div>
+        </div>
+        <div class="toggle-row">
+          <span class="toggle-label" style="font-size:12px">Показывать подпись BIOCRAFT</span>
+          <div class="toggle on" id="tg-footer" onclick="toggleOpt('showFooter','tg-footer')"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="panel-footer">
+    <button class="btn btn-ghost" onclick="exportHTML()" style="flex:0 0 auto;padding:9px 12px">⬇</button>
+    <button class="btn btn-primary" onclick="exportHTML()">Скачать HTML</button>
+    <button class="btn btn-ghost" onclick="copyLink()">🔗</button>
+  </div>
+</div>
+
+<!-- ══ PREVIEW ══ -->
+<div class="preview">
+  <div class="preview-bg"></div>
+  <div class="preview-grid"></div>
+
+  <div class="iphone-wrap">
+    <div class="iphone" id="iphone">
+
+      <!-- DI -->
+      <div class="di" id="di">
+        <div class="di-cam"></div>
+        <div class="di-led"></div>
+        <div class="di-notif" id="di-n"></div>
+      </div>
+
+      <div class="screen">
+
+        <!-- Home -->
+        <div class="hs" id="hs">
+          <div class="wp" id="wp"></div>
+          <div class="sbar">
+            <span class="sbar-time" id="clk">00:00</span>
+            <div class="sbar-icons">
+              <span style="font-size:10px;color:rgba(255,255,255,.7)">●●●●</span>
+              <div class="bat"><div class="bat-fill"></div></div>
+            </div>
+          </div>
+          <div class="bio-profile" id="bio-profile"></div>
+          <div class="grid-lbl">приложения</div>
+          <div class="app-grid" id="app-grid"></div>
+          <div class="dock" id="dock" style="display:none"></div>
+        </div>
+
+        <!-- App screens rendered here -->
+        <div id="screens"></div>
+
+        <div class="hi" id="hi" onclick="goHome()"></div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- Emoji picker -->
+<div class="emoji-picker" id="ep" style="display:none"></div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ══ STATE ══
+const s = {
+  name:'Anarchtrap', sub:'developer · designer', bio:'', showBio:false,
+  avatarSrc:null, showRing:true, showDock:true, showFooter:true,
+  badges:['🎨 creative','💻 dev'],
+  theme:'dark', accent:'#7c6bff', fx:'none', rad:13,
+  apps:[
+    {id:'github',  ico:'🐙', label:'GitHub',    url:'https://github.com',     color:'#24292e,#3a3f47', shadow:'0,0,0'},
+    {id:'telegram',ico:'✈️', label:'Telegram',   url:'https://t.me',           color:'#0088cc,#229ed9', shadow:'0,136,204'},
+    {id:'instagram',ico:'📸',label:'Instagram',  url:'https://instagram.com',  color:'#833ab4,#fd1d1d,#fcb045', shadow:'131,58,180'},
+    {id:'twitter', ico:'🐦', label:'Twitter',    url:'https://twitter.com',    color:'#1da1f2,#0c87d4', shadow:'29,161,242'},
+    {id:'spotify', ico:'🎧', label:'Spotify',    url:'https://spotify.com',    color:'#1db954,#158a3e', shadow:'29,185,84'},
+    {id:'discord', ico:'💬', label:'Discord',    url:'https://discord.gg',     color:'#5865f2,#4752c4', shadow:'88,101,242'},
+    {id:'tiktok',  ico:'🎵', label:'TikTok',     url:'https://tiktok.com',     color:'#010101,#1d1d1d', shadow:'0,0,0'},
+    {id:'web',     ico:'🌐', label:'Portfolio',  url:'https://example.com',    color:'#7c6bff,#5b4fcf', shadow:'124,107,255'},
+  ]
+};
+
+const THEMES = {
+  dark:   {bg:'#0a0810',wp:'radial-gradient(ellipse at 50% -5%,rgba(124,107,255,.5) 0%,transparent 55%),radial-gradient(ellipse at 80% 80%,rgba(244,114,182,.22) 0%,transparent 40%),linear-gradient(180deg,#0a0810 0%,#050508 100%)'},
+  void:   {bg:'#000',wp:'radial-gradient(ellipse at 50% 30%,rgba(30,30,30,.9) 0%,transparent 70%),linear-gradient(180deg,#000 0%,#000 100%)'},
+  neon:   {bg:'#05010f',wp:'radial-gradient(ellipse at 50% -5%,rgba(167,0,255,.45) 0%,transparent 55%),radial-gradient(ellipse at 80% 80%,rgba(0,255,200,.18) 0%,transparent 40%),linear-gradient(180deg,#05010f 0%,#020008 100%)'},
+  aurora: {bg:'#040e0a',wp:'radial-gradient(ellipse at 40% 20%,rgba(0,200,120,.35) 0%,transparent 50%),radial-gradient(ellipse at 70% 70%,rgba(0,150,255,.2) 0%,transparent 45%),linear-gradient(180deg,#04100a 0%,#020808 100%)'},
+  rose:   {bg:'#0e050a',wp:'radial-gradient(ellipse at 50% 0%,rgba(244,114,182,.45) 0%,transparent 55%),radial-gradient(ellipse at 80% 80%,rgba(200,50,180,.2) 0%,transparent 40%),linear-gradient(180deg,#100610 0%,#080308 100%)'},
+  slate:  {bg:'#080c14',wp:'radial-gradient(ellipse at 50% -5%,rgba(56,189,248,.35) 0%,transparent 55%),radial-gradient(ellipse at 20% 80%,rgba(99,102,241,.18) 0%,transparent 40%),linear-gradient(180deg,#090d18 0%,#050710 100%)'},
+  coffee: {bg:'#0c0905',wp:'radial-gradient(ellipse at 50% 0%,rgba(200,130,50,.3) 0%,transparent 55%),linear-gradient(180deg,#100c06 0%,#080602 100%)'},
+  ice:    {bg:'#060e18',wp:'radial-gradient(ellipse at 50% -5%,rgba(147,210,255,.3) 0%,transparent 55%),radial-gradient(ellipse at 80% 80%,rgba(100,180,255,.12) 0%,transparent 40%),linear-gradient(180deg,#070f1c 0%,#04080e 100%)'},
+};
+
+const EMOJIS = ['🐙','✈️','📸','🐦','🎧','💬','🎵','🌐','💼','📧','🎮','🔥','🦋','⭐','💎','🎨','🖥️','📱','🎤','🎬','🏆','🚀','💡','🔮','🌙','☕','🍕','🎸','🎹','📺','🎲','🧩','💻','📷','🎯','🌈','🦊','🐱','🦁','🐉'];
+
+let currentApp = null, diTimer = null, ptAnim = null;
+
+// ══ RENDER ══
+function render() {
+  renderProfile();
+  renderAppGrid();
+  renderDock();
+  renderWallpaper();
+  renderAppScreens();
+  updateURLSlug();
+  updateAppsPanel();
+}
+
+function renderProfile() {
+  const el = document.getElementById('bio-profile');
+  const ring = s.showRing ? `
+    <div class="bio-ring">
+      <div class="bio-ring-glow" style="background:conic-gradient(from 0deg,${s.accent} 0%,#f472b6 33%,#22d3ee 66%,${s.accent} 100%);${s.showRing?'':'animation:none'}"></div>
+      <div class="bio-ring-mask"></div>
+      <div class="bio-av">${s.avatarSrc?`<img src="${s.avatarSrc}">`:'🦋'}</div>
+    </div>` : `
+    <div class="bio-ring" style="margin-bottom:10px">
+      <div class="bio-av" style="border:2px solid rgba(255,255,255,.15)">${s.avatarSrc?`<img src="${s.avatarSrc}">`:'🦋'}</div>
+    </div>`;
+
+  const badges = s.badges.length ? `<div class="bio-badges">${s.badges.map(b=>`<span class="bio-badge" style="background:${s.accent}18;border-color:${s.accent}44;color:${s.accent}">${b}</span>`).join('')}</div>` : '';
+
+  const bio = s.showBio && s.bio.trim() ? `<div class="bio-desc" style="display:block">${esc(s.bio)}</div>` : '';
+
+  el.innerHTML = `
+    ${ring}
+    <div class="bio-name" style="text-shadow:0 0 24px ${s.accent}55">${esc(s.name)||'...'}</div>
+    <div class="bio-sub">${esc(s.sub)}</div>
+    ${bio}
+    ${badges}
+  `;
+}
+
+function renderAppGrid() {
+  const grid = document.getElementById('app-grid');
+  grid.innerHTML = s.apps.map((a,i)=>`
+    <div class="ag-icon" onclick="openApp(${i})" style="animation-delay:${.08+i*.05}s">
+      <div class="ag-box" style="background:linear-gradient(135deg,${a.color});box-shadow:0 4px 14px rgba(${a.shadow},.4)">${a.ico}</div>
+      <span class="ag-lbl">${esc(a.label)}</span>
+    </div>`).join('');
+}
+
+function renderDock() {
+  const dock = document.getElementById('dock');
+  dock.style.display = s.showDock ? 'flex' : 'none';
+  if (!s.showDock) return;
+  const dockApps = s.apps.slice(0,4);
+  dock.innerHTML = dockApps.map((a,i)=>`
+    <div class="ag-icon" onclick="openApp(${i})">
+      <div class="ag-box" style="width:44px;height:44px;border-radius:11px;font-size:20px;background:linear-gradient(135deg,${a.color});box-shadow:0 3px 10px rgba(${a.shadow},.4)">${a.ico}</div>
+    </div>`).join('');
+}
+
+function renderWallpaper() {
+  const wp = document.getElementById('wp');
+  const t = THEMES[s.theme] || THEMES.dark;
+  let extra = '';
+  if (s.fx==='grid') extra = 'background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);background-size:30px 30px;';
+  if (s.fx==='scanlines') extra = 'background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.1) 2px,rgba(0,0,0,.1) 4px);';
+  if (s.fx==='noise') extra = `background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.04'/%3E%3C/svg%3E");`;
+  if (s.fx==='gradient') extra = `background:radial-gradient(ellipse at 50% 0%,${s.accent} 0%,transparent 55%),${t.wp};`;
+  wp.style.cssText = `${s.fx!=='gradient'&&s.fx!=='scanlines'?'background:'+t.bg+';':''} ${t.wp ? (!['gradient','scanlines'].includes(s.fx)?'background:'+t.wp+';':'') : ''} ${extra}`;
+  if (s.fx!=='gradient'&&s.fx!=='scanlines'&&s.fx!=='noise') wp.style.background = t.wp||t.bg;
+  if (s.fx==='gradient') wp.style.background = `radial-gradient(ellipse at 50% 0%,${s.accent} 0%,transparent 50%),${t.wp}`;
+  if (s.fx==='scanlines') {
+    wp.style.background = t.wp||t.bg;
+    wp.style.backgroundImage = 'repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.1) 2px,rgba(0,0,0,.1) 4px)';
+  }
+  if (s.fx==='noise') {
+    wp.style.background = t.wp||t.bg;
+  }
+  if (s.fx==='grid') {
+    wp.style.background = t.wp||t.bg;
+    wp.style.backgroundImage = `linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px)`;
+    wp.style.backgroundSize = '30px 30px';
+  }
+  // particles
+  if (s.fx==='particles') { startParticles(); } else { stopParticles(); }
+  // iphone glow accent
+  document.getElementById('iphone').style.setProperty('--phone-glow', s.accent+'44');
+  document.documentElement.style.setProperty('--accent', s.accent);
+  document.documentElement.style.setProperty('--accent-glow', s.accent+'4d');
+}
+
+function renderAppScreens() {
+  const screens = document.getElementById('screens');
+  screens.innerHTML = s.apps.map((a,i)=>{
+    const bg = getBg(a.color);
+    if (a.id==='github') return buildGithubScreen(a,i,bg);
+    if (a.id==='telegram') return buildTelegramScreen(a,i,bg);
+    return buildGenericScreen(a,i,bg);
+  }).join('');
+}
+
+function getBg(color){
+  const c = color.split(',');
+  return c[0]||'#111';
+}
+
+function buildGithubScreen(a,i,bg) {
+  const avHtml = s.avatarSrc ? `<img src="${s.avatarSrc}">` : '🦋';
+  const contrib = buildContribHTML();
+  return `<div class="ascreen" id="as-${i}">
+  <div class="ascreen-inner gh-wrap" style="background:#0d1117">
+    <div class="ascreen-header" style="background:linear-gradient(180deg,#161b22 0%,transparent)">
+      <div class="back-btn" onclick="closeApp(${i})">←</div>
+      <span class="ascreen-title" style="color:#e6edf3">GitHub</span>
+      <span class="ascreen-ico">${a.ico}</span>
+    </div>
+    <div class="ascreen-body">
+      <div class="gh-card">
+        <div class="gh-av" style="background:linear-gradient(135deg,${s.accent},#f472b6)">${avHtml}</div>
+        <div class="gh-name">${esc(s.name)}</div>
+        <div class="gh-handle">@${esc(s.name.toLowerCase().replace(/[^a-z0-9]/g,''))}</div>
+        <div class="gh-bio-txt">${esc(s.sub)} ${s.bio?'· '+esc(s.bio.split('\n')[0]):''}</div>
+        <div class="gh-stats">
+          <div><div class="gh-stat-n">42</div><div class="gh-stat-l">repos</div></div>
+          <div><div class="gh-stat-n">1.2k</div><div class="gh-stat-l">followers</div></div>
+          <div><div class="gh-stat-n">89</div><div class="gh-stat-l">following</div></div>
+        </div>
+      </div>
+      <div class="gh-repo" style="animation-delay:.12s"><div class="gh-repo-name">📁 biolink-builder</div><div class="gh-repo-desc">Interactive bio page builder</div><div class="gh-repo-meta"><span class="gh-lang"><span class="gh-ldot" style="background:#f7df1e"></span>JavaScript</span><span class="gh-stars">⭐ 234</span></div></div>
+      <div class="gh-repo" style="animation-delay:.17s"><div class="gh-repo-name">📁 ui-kit-dark</div><div class="gh-repo-desc">Dark mode component library</div><div class="gh-repo-meta"><span class="gh-lang"><span class="gh-ldot" style="background:#3178c6"></span>TypeScript</span><span class="gh-stars">⭐ 89</span></div></div>
+      <div class="gh-repo" style="animation-delay:.22s"><div class="gh-repo-name">📁 particles-fx</div><div class="gh-repo-desc">WebGL particle effects</div><div class="gh-repo-meta"><span class="gh-lang"><span class="gh-ldot" style="background:#7c6bff"></span>CSS/JS</span><span class="gh-stars">⭐ 156</span></div></div>
+      <div class="contrib-lbl">CONTRIBUTION ACTIVITY</div>
+      <div class="contrib-grid">${contrib}</div>
+      <a href="${a.url}" target="_blank" class="open-btn" style="border-color:rgba(124,107,255,.2);color:#7c6bff">Открыть GitHub ↗</a>
+    </div>
+  </div>
+</div>`;
+}
+
+function buildTelegramScreen(a,i,bg) {
+  const avHtml = s.avatarSrc ? `<img src="${s.avatarSrc}">` : '🦋';
+  const msgs = [
+    {t:'in', txt:'Привет! Кто ты? 👀', d:.1},
+    {t:'out', txt:'Я — '+s.name+' '+a.ico, time:'сейчас', d:.25},
+    {t:'in', txt:'Чем занимаешься?', d:.4},
+    {t:'out', txt:s.sub||'developer · designer ✦', time:'сейчас', d:.55},
+    {t:'in', txt:'Открыт к коллабам?', d:.7},
+    {t:'out', txt:'Всегда 🔥 пиши!', time:'сейчас', d:.85},
+  ];
+  const msgsHtml = msgs.map(m=>
+    m.t==='in'
+      ? `<div class="tg-m tg-in" style="animation-delay:${m.d}s">${esc(m.txt)}</div>`
+      : `<div class="tg-m tg-out" style="animation-delay:${m.d}s">${esc(m.txt)}<div class="tg-t">${m.time} ✓✓</div></div>`
+  ).join('');
+  return `<div class="ascreen" id="as-${i}">
+  <div class="ascreen-inner tg-wrap">
+    <div class="ascreen-header" style="padding-bottom:0;background:linear-gradient(180deg,#17212b 0%,transparent)">
+      <div class="back-btn" onclick="closeApp(${i})">←</div>
+      <span class="ascreen-title">Telegram</span>
+      <span class="ascreen-ico">${a.ico}</span>
+    </div>
+    <div class="ascreen-body" style="padding:0">
+      <div class="tg-chat-hdr">
+        <div class="tg-av" style="background:linear-gradient(135deg,${s.accent},#22d3ee)">${avHtml}</div>
+        <div><div class="tg-cn">${esc(s.name)}</div><div class="tg-online" style="color:${s.accent}">● online</div></div>
+        <span style="margin-left:auto;font-size:11px">🔔</span>
+      </div>
+      <div style="padding:0 14px;flex:1">
+        <div class="tg-msgs">
+          ${msgsHtml}
+          <div class="tg-m tg-in tg-typing" style="animation-delay:1s;background:#17212b;border:1px solid rgba(255,255,255,.05)">
+            <div class="tg-dot"></div><div class="tg-dot"></div><div class="tg-dot"></div>
+          </div>
+        </div>
+        <a href="${a.url}" target="_blank" class="open-btn" style="background:rgba(0,136,204,.12);border-color:rgba(0,136,204,.25);margin-top:12px;display:block;text-align:center">Написать в Telegram ↗</a>
+      </div>
+      <div class="tg-input-bar">
+        <input class="tg-inp" placeholder="Сообщение..." readonly>
+        <div class="tg-send" style="background:linear-gradient(135deg,${s.accent},#6b5ce7)">→</div>
+      </div>
+    </div>
+  </div>
+</div>`;
+}
+
+function buildGenericScreen(a,i,bg) {
+  return `<div class="ascreen" id="as-${i}">
+  <div class="ascreen-inner" style="background:${bg}ee">
+    <div class="ascreen-header">
+      <div class="back-btn" onclick="closeApp(${i})">←</div>
+      <span class="ascreen-title">${esc(a.label)}</span>
+      <span class="ascreen-ico">${a.ico}</span>
+    </div>
+    <div class="ascreen-body">
+      <div class="gen-body">
+        <div class="gen-ico">${a.ico}</div>
+        <div class="gen-ttl">${esc(a.label)}</div>
+        <div class="gen-sub">${esc(s.name)} · ${esc(s.sub)}</div>
+        <a href="${a.url}" target="_blank" class="open-btn" style="background:linear-gradient(135deg,${a.color})22;border-color:${a.color.split(',')[0]}44;margin-top:8px">Открыть ${esc(a.label)} ↗</a>
+      </div>
+    </div>
+  </div>
+</div>`;
+}
+
+function buildContribHTML(){
+  const shades=['#161b22','#0e4429','#006d32','#26a641','#39d353'];
+  let html='';
+  for(let i=0;i<105;i++){
+    const w=Math.random();
+    const c=w<.55?shades[0]:w<.72?shades[1]:w<.84?shades[2]:w<.93?shades[3]:shades[4];
+    html+=`<div class="cc" style="background:${c}"></div>`;
+  }
+  return html;
+}
+
+// ══ APPS PANEL ══
+function updateAppsPanel(){
+  const list = document.getElementById('apps-list');
+  list.innerHTML = s.apps.map((a,i)=>`
+    <div class="app-row" draggable="true" data-i="${i}" ondragstart="dragStart(event,${i})" ondragover="dragOver(event)" ondrop="drop(event,${i})">
+      <span class="drag-handle" title="Перетащить">⠿</span>
+      <div class="app-row-emoji" onclick="openEmojiPicker(${i},this)" title="Сменить иконку">${a.ico}</div>
+      <div class="app-row-fields">
+        <input type="text" value="${a.label}" placeholder="Название" oninput="s.apps[${i}].label=this.value;render()">
+        <input type="url" value="${a.url}" placeholder="https://..." oninput="s.apps[${i}].url=this.value;renderAppScreens()">
+      </div>
+      <button class="app-row-del" onclick="removeApp(${i})" title="Удалить">×</button>
+    </div>`).join('');
+}
+
+function addApp(){
+  s.apps.push({id:'app'+Date.now(),ico:'🔗',label:'Ссылка',url:'https://',color:'#555,#333',shadow:'100,100,100'});
+  render(); switchTab('apps');
+}
+function removeApp(i){ if(s.apps.length<=1){showToast('⚠ Минимум 1 приложение');return;} s.apps.splice(i,1); render(); }
+
+// Drag reorder
+let dragIdx = null;
+function dragStart(e,i){ dragIdx=i; e.dataTransfer.effectAllowed='move'; }
+function dragOver(e){ e.preventDefault(); e.dataTransfer.dropEffect='move'; }
+function drop(e,i){
+  e.preventDefault();
+  if(dragIdx===null||dragIdx===i) return;
+  const moved = s.apps.splice(dragIdx,1)[0];
+  s.apps.splice(i,0,moved);
+  dragIdx=null; render();
+}
+
+// ══ EMOJI PICKER ══
+let epTarget = null;
+function openEmojiPicker(idx, btn){
+  epTarget = idx;
+  const ep = document.getElementById('ep');
+  ep.innerHTML = EMOJIS.map(e=>`<div class="ep-emoji" onclick="pickEmoji('${e}')">${e}</div>`).join('');
+  ep.style.display = 'grid';
+  const rect = btn.getBoundingClientRect();
+  ep.style.top = (rect.bottom+6)+'px';
+  ep.style.left = Math.min(rect.left, window.innerWidth-210)+'px';
+  setTimeout(()=>document.addEventListener('click',closeEP,{once:true}),10);
+}
+function closeEP(){ document.getElementById('ep').style.display='none'; }
+function pickEmoji(e){
+  if(epTarget===null) return;
+  s.apps[epTarget].ico = e;
+  render();
+  document.getElementById('ep').style.display='none';
+}
+
+// ══ AVATAR ══
+function handleAv(input){
+  const file = input.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    s.avatarSrc = ev.target.result;
+    document.getElementById('av-thumb').innerHTML = `<img src="${ev.target.result}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`;
+    render();
+  };
+  reader.readAsDataURL(file);
+}
+
+// ══ CONTROLS ══
+function switchTab(id, btn){
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  if(btn) btn.classList.add('active');
+  else document.querySelectorAll('.tab').forEach((t,i)=>{ if(['profile','apps','style'][i]===id) t.classList.add('active'); });
+}
+function setTheme(el){
+  document.querySelectorAll('.th-opt').forEach(e=>e.classList.remove('active'));
+  el.classList.add('active'); s.theme=el.dataset.t; renderWallpaper();
+}
+function setAccent(el){
+  document.querySelectorAll('.cdot').forEach(e=>e.classList.remove('active'));
+  el.classList.add('active'); s.accent=el.dataset.c; render();
+}
+function setFx(el){
+  document.querySelectorAll('.fx-btn').forEach(e=>e.classList.remove('active'));
+  el.classList.add('active'); s.fx=el.dataset.fx; renderWallpaper();
+}
+function toggleOpt(key,id1,id2){
+  s[key]=!s[key];
+  document.getElementById(id1).classList.toggle('on',s[key]);
+  if(id2) document.getElementById(id2).classList.toggle('on',s[key]);
+  render();
+}
+function togBadge(el){
+  el.classList.toggle('on');
+  const b=el.dataset.b;
+  if(el.classList.contains('on')){ if(!s.badges.includes(b)) s.badges.push(b); }
+  else s.badges=s.badges.filter(x=>x!==b);
+  renderProfile();
+}
+function setGlowIntensity(v){
+  document.getElementById('gv').textContent=v+'%';
+  const a=Math.round(v/100*255).toString(16).padStart(2,'0');
+  document.getElementById('iphone').style.boxShadow=
+    `0 40px 100px rgba(0,0,0,.65),0 0 60px ${s.accent}${a},inset 0 1px 0 rgba(255,255,255,.1),inset 0 -1px 0 rgba(0,0,0,.4)`;
+}
+function updateURLSlug(){
+  // nothing for now
+}
+
+// ══ APP OPEN/CLOSE ══
+function openApp(i){
+  if(currentApp!==null) closeApp(currentApp,false);
+  const sc = document.getElementById('as-'+i);
+  if(!sc) return;
+  document.getElementById('hs').classList.add('gone');
+  sc.classList.add('open');
+  currentApp=i;
+  showDI(s.apps[i].ico, s.apps[i].label+' opened');
+  if(navigator.vibrate) navigator.vibrate(12);
+}
+function closeApp(i,anim=true){
+  const sc = document.getElementById('as-'+i);
+  if(!sc) return;
+  sc.classList.add('closing');
+  setTimeout(()=>sc.classList.remove('open','closing'),440);
+  document.getElementById('hs').classList.remove('gone');
+  currentApp=null;
+}
+function goHome(){ if(currentApp!==null) closeApp(currentApp); }
+
+// ══ DYNAMIC ISLAND ══
+function showDI(ico, txt){
+  const di=document.getElementById('di');
+  document.getElementById('di-n').innerHTML=`<span style="font-size:15px">${ico}</span><span>${txt}</span>`;
+  di.classList.add('expand');
+  clearTimeout(diTimer);
+  diTimer=setTimeout(()=>di.classList.remove('expand'),2600);
+}
+
+// ══ PARTICLES ══
+function startParticles(){
+  stopParticles();
+  const iph = document.getElementById('iphone');
+  let canvas = document.getElementById('pt-canvas');
+  if(!canvas){ canvas=document.createElement('canvas'); canvas.id='pt-canvas'; canvas.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:1;border-radius:48px'; document.getElementById('wp').appendChild(canvas); }
+  canvas.width=300; canvas.height=618;
+  const ctx=canvas.getContext('2d');
+  const pts=Array.from({length:35},()=>({x:Math.random()*300,y:Math.random()*618,r:Math.random()*1.2+.3,vx:(Math.random()-.5)*.35,vy:(Math.random()-.5)*.35,a:Math.random()*.5+.15}));
+  function loop(){
+    ctx.clearRect(0,0,300,618);
+    pts.forEach(p=>{
+      p.x+=p.vx; p.y+=p.vy;
+      if(p.x<0) p.x=300; if(p.x>300) p.x=0;
+      if(p.y<0) p.y=618; if(p.y>618) p.y=0;
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle=s.accent+Math.floor(p.a*255).toString(16).padStart(2,'0');
+      ctx.fill();
+    });
+    ptAnim=requestAnimationFrame(loop);
+  }
+  loop();
+}
+function stopParticles(){
+  cancelAnimationFrame(ptAnim);
+  const c=document.getElementById('pt-canvas');
+  if(c) c.remove();
+}
+
+// ══ PARALLAX TILT ══
+const iph = document.getElementById('iphone');
+document.addEventListener('mousemove',e=>{
+  if(currentApp!==null) return;
+  const r=iph.getBoundingClientRect();
+  const cx=r.left+r.width/2, cy=r.top+r.height/2;
+  const dx=(e.clientX-cx)/window.innerWidth;
+  const dy=(e.clientY-cy)/window.innerHeight;
+  iph.style.transform=`rotateY(${dx*10}deg) rotateX(${-dy*7}deg) translateY(-4px)`;
+});
+document.addEventListener('mouseleave',()=>{ iph.style.transform=''; });
+
+// ══ CLOCK ══
+function tick(){
+  const n=new Date();
+  document.getElementById('clk').textContent=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
+}
+tick(); setInterval(tick,10000);
+
+// ══ EXPORT ══
+function exportHTML(){
+  const t = THEMES[s.theme] || THEMES.dark;
+  const accent = s.accent;
+  const name = s.name || 'Bio';
+  const sub  = s.sub  || '';
+  const bio  = s.bio  || '';
+  const avatarSrc = s.avatarSrc || null;
+  const showRing  = s.showRing;
+  const showBio   = s.showBio;
+  const showDock  = s.showDock;
+  const showFooter= s.showFooter;
+  const rad  = s.rad;
+  const fx   = s.fx;
+  const badges = JSON.stringify(s.badges);
+  const appsJSON = JSON.stringify(s.apps);
+
+  // avatar html helpers
+  const avInner = avatarSrc ? `<img src="${avatarSrc}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">` : '🦋';
+
+  // Build app screens
+  function buildScreens() {
+    return s.apps.map((a,i) => {
+      const bg0 = a.color.split(',')[0];
+      if (a.id === 'github') {
+        const avHtml = avatarSrc ? `<img src="${avatarSrc}" style="width:100%;height:100%;object-fit:cover">` : '🦋';
+        const contrib = Array.from({length:105},()=>{const w=Math.random();return `<div style="width:8px;height:8px;border-radius:1.5px;background:${w<.55?'#161b22':w<.72?'#0e4429':w<.84?'#006d32':w<.93?'#26a641':'#39d353'}"></div>`;}).join('');
+        return `<div class="ascreen" id="as-${i}">
+  <div class="ascreen-inner" style="background:#0d1117;display:flex;flex-direction:column;height:100%">
+    <div class="ascreen-hdr" style="background:linear-gradient(180deg,#161b22 0%,transparent)">
+      <div class="back-btn" onclick="closeApp(${i})">←</div>
+      <span style="font-size:16px;font-weight:700;flex:1;color:#e6edf3">GitHub</span>
+      <span style="font-size:20px">${a.ico}</span>
+    </div>
+    <div class="ascreen-body">
+      <div style="background:#161b22;border:1px solid #30363d;border-radius:12px;padding:14px;margin-bottom:12px;animation:slideUp .4s .05s both">
+        <div style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,${accent},#f472b6);display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:8px;overflow:hidden">${avHtml}</div>
+        <div style="font-size:15px;font-weight:700;color:#e6edf3;margin-bottom:1px">${esc(name)}</div>
+        <div style="font-size:11px;color:#8b949e;font-family:monospace;margin-bottom:6px">@${esc(name.toLowerCase().replace(/[^a-z0-9]/g,''))}</div>
+        <div style="font-size:11px;color:#b0bcc8;line-height:1.5;margin-bottom:10px">${esc(sub)}</div>
+        <div style="display:flex;gap:14px">
+          <div><div style="font-size:14px;font-weight:700;color:#e6edf3;font-family:monospace">42</div><div style="font-size:9px;color:#8b949e">repos</div></div>
+          <div><div style="font-size:14px;font-weight:700;color:#e6edf3;font-family:monospace">1.2k</div><div style="font-size:9px;color:#8b949e">followers</div></div>
+          <div><div style="font-size:14px;font-weight:700;color:#e6edf3;font-family:monospace">89</div><div style="font-size:9px;color:#8b949e">following</div></div>
+        </div>
+      </div>
+      <div style="background:#161b22;border:1px solid #30363d;border-radius:10px;padding:11px 13px;margin-bottom:7px;animation:slideUp .4s .12s both">
+        <div style="font-size:12px;font-weight:600;color:${accent};margin-bottom:2px;font-family:monospace">📁 biolink-builder</div>
+        <div style="font-size:10.5px;color:#8b949e;margin-bottom:6px">Interactive bio page builder</div>
+        <div style="display:flex;gap:10px"><span style="font-size:9.5px;color:#8b949e;display:flex;align-items:center;gap:3px"><span style="width:7px;height:7px;border-radius:50%;background:#f7df1e;display:inline-block"></span>JavaScript</span><span style="font-size:9.5px;color:#8b949e">⭐ 234</span></div>
+      </div>
+      <div style="background:#161b22;border:1px solid #30363d;border-radius:10px;padding:11px 13px;margin-bottom:7px;animation:slideUp .4s .18s both">
+        <div style="font-size:12px;font-weight:600;color:${accent};margin-bottom:2px;font-family:monospace">📁 ui-kit-dark</div>
+        <div style="font-size:10.5px;color:#8b949e;margin-bottom:6px">Dark mode component library</div>
+        <div style="display:flex;gap:10px"><span style="font-size:9.5px;color:#8b949e;display:flex;align-items:center;gap:3px"><span style="width:7px;height:7px;border-radius:50%;background:#3178c6;display:inline-block"></span>TypeScript</span><span style="font-size:9.5px;color:#8b949e">⭐ 89</span></div>
+      </div>
+      <div style="font-size:9px;color:#8b949e;margin:12px 0 5px;font-family:monospace;letter-spacing:.04em;animation:slideUp .4s .24s both">CONTRIBUTION ACTIVITY</div>
+      <div style="display:flex;flex-wrap:wrap;gap:2px;animation:slideUp .4s .28s both">${contrib}</div>
+      <a href="${a.url}" target="_blank" style="display:block;text-align:center;margin-top:14px;padding:10px 20px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:10px;color:#fff;text-decoration:none;font-size:12px;font-weight:500">Открыть GitHub ↗</a>
+    </div>
+  </div>
+</div>`;
+      }
+      if (a.id === 'telegram') {
+        const avHtml2 = avatarSrc ? `<img src="${avatarSrc}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">` : '🦋';
+        const msgs = [
+          {t:'in',txt:'Привет! Кто ты? 👀',d:.1},
+          {t:'out',txt:`Я — ${name} ${a.ico}`,time:'сейчас',d:.25},
+          {t:'in',txt:'Чем занимаешься?',d:.4},
+          {t:'out',txt:sub||'developer · designer ✦',time:'сейчас',d:.55},
+          {t:'in',txt:'Открыт к коллабам?',d:.7},
+          {t:'out',txt:'Всегда 🔥 пиши!',time:'сейчас',d:.85},
+        ];
+        const msgsHtml = msgs.map(m=>m.t==='in'
+          ? `<div style="max-width:82%;padding:7px 11px;border-radius:3px 13px 13px 13px;font-size:11.5px;line-height:1.5;align-self:flex-start;background:#17212b;border:1px solid rgba(255,255,255,.05);color:rgba(255,255,255,.85);animation:msgPop .4s ${m.d}s both">${esc(m.txt)}</div>`
+          : `<div style="max-width:82%;padding:7px 11px;border-radius:13px 3px 13px 13px;font-size:11.5px;line-height:1.5;align-self:flex-end;background:linear-gradient(135deg,${accent},#6b5ce7);color:#fff;box-shadow:0 2px 10px ${accent}4d;animation:msgPop .4s ${m.d}s both">${esc(m.txt)}<div style="font-size:8.5px;opacity:.5;margin-top:2px;text-align:right;font-family:monospace">${m.time} ✓✓</div></div>`
+        ).join('');
+        return `<div class="ascreen" id="as-${i}">
+  <div class="ascreen-inner" style="background:#0e1621;display:flex;flex-direction:column;height:100%">
+    <div class="ascreen-hdr" style="background:linear-gradient(180deg,#17212b 0%,transparent);padding-bottom:0">
+      <div class="back-btn" onclick="closeApp(${i})">←</div>
+      <span style="font-size:16px;font-weight:700;flex:1">Telegram</span>
+      <span style="font-size:20px">${a.ico}</span>
+    </div>
+    <div class="ascreen-body" style="padding:0">
+      <div style="background:#17212b;padding:10px 14px;display:flex;align-items:center;gap:9px;border-bottom:1px solid rgba(255,255,255,.04);animation:slideUp .4s .05s both">
+        <div style="width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,${accent},#22d3ee);display:flex;align-items:center;justify-content:center;font-size:16px;overflow:hidden;flex-shrink:0">${avHtml2}</div>
+        <div><div style="font-size:13px;font-weight:600;color:#fff">${esc(name)}</div><div style="font-size:9px;color:${accent}">● online</div></div>
+        <span style="margin-left:auto;font-size:11px">🔔</span>
+      </div>
+      <div style="padding:12px 14px;display:flex;flex-direction:column;gap:7px">${msgsHtml}
+        <div style="max-width:60px;padding:9px 12px;align-self:flex-start;background:#17212b;border:1px solid rgba(255,255,255,.05);border-radius:3px 13px 13px 13px;display:flex;align-items:center;gap:3px;animation:msgPop .4s 1s both">
+          <div style="width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.4);animation:tdot 1.2s ease-in-out infinite"></div>
+          <div style="width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.4);animation:tdot 1.2s .2s ease-in-out infinite"></div>
+          <div style="width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.4);animation:tdot 1.2s .4s ease-in-out infinite"></div>
+        </div>
+        <a href="${a.url}" target="_blank" style="display:block;text-align:center;margin-top:8px;padding:10px 20px;background:rgba(0,136,204,.12);border:1px solid rgba(0,136,204,.25);border-radius:10px;color:#fff;text-decoration:none;font-size:12px">Написать в Telegram ↗</a>
+      </div>
+    </div>
+  </div>
+</div>`;
+      }
+      // Generic
+      return `<div class="ascreen" id="as-${i}">
+  <div class="ascreen-inner" style="background:${bg0}ee;display:flex;flex-direction:column;height:100%">
+    <div class="ascreen-hdr">
+      <div class="back-btn" onclick="closeApp(${i})">←</div>
+      <span style="font-size:16px;font-weight:700;flex:1">${esc(a.label)}</span>
+      <span style="font-size:20px">${a.ico}</span>
+    </div>
+    <div class="ascreen-body" style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:80%;gap:10px;text-align:center;padding:20px">
+      <div style="font-size:54px;margin-bottom:6px">${a.ico}</div>
+      <div style="font-size:18px;font-weight:700;color:#fff">${esc(a.label)}</div>
+      <div style="font-size:12px;color:rgba(255,255,255,.45);line-height:1.55">${esc(name)} · ${esc(sub)}</div>
+      <a href="${a.url}" target="_blank" style="margin-top:8px;padding:12px 22px;background:${a.color.split(',')[0]}22;border:1px solid ${a.color.split(',')[0]}44;border-radius:12px;color:#fff;text-decoration:none;font-size:13px;font-weight:500">Открыть ${esc(a.label)} ↗</a>
+    </div>
+  </div>
+</div>`;
+    }).join('\n');
+  }
+
+  // App grid icons
+  const gridIcons = s.apps.map((a,i)=>`
+    <div class="ag-icon" onclick="openApp(${i})" style="animation-delay:${.08+i*.05}s">
+      <div class="ag-box" style="background:linear-gradient(135deg,${a.color});box-shadow:0 4px 14px rgba(${a.shadow},.4)">${a.ico}</div>
+      <span class="ag-lbl">${esc(a.label)}</span>
+    </div>`).join('');
+
+  // Dock icons
+  const dockIcons = s.apps.slice(0,4).map((a,i)=>`
+    <div class="ag-icon" onclick="openApp(${i})">
+      <div class="ag-box" style="width:44px;height:44px;border-radius:11px;font-size:20px;background:linear-gradient(135deg,${a.color});box-shadow:0 3px 10px rgba(${a.shadow},.4)">${a.ico}</div>
+    </div>`).join('');
+
+  // Badges
+  const badgesHtml2 = JSON.parse(badges).length
+    ? `<div class="bio-badges">${JSON.parse(badges).map(b=>`<span class="bio-badge" style="background:${accent}18;border-color:${accent}44;color:${accent}">${b}</span>`).join('')}</div>` : '';
+
+  // Bio desc
+  const bioDescHtml = showBio && bio.trim()
+    ? `<div class="bio-desc">${esc(bio).replace(/\n/g,'<br>')}</div>` : '';
+
+  // Avatar ring
+  const ringStyle = showRing
+    ? `<div class="bio-ring"><div class="bio-ring-glow" style="background:conic-gradient(from 0deg,${accent} 0%,#f472b6 33%,#22d3ee 66%,${accent} 100%)"></div><div class="bio-ring-mask"></div><div class="bio-av">${avInner}</div></div>`
+    : `<div class="bio-ring"><div class="bio-av" style="border:2px solid rgba(255,255,255,.15)">${avInner}</div></div>`;
+
+  // Wallpaper bg
+  let wpBg = t.wp || t.bg || '#0a0810';
+  if (fx === 'gradient') wpBg = `radial-gradient(ellipse at 50% 0%,${accent} 0%,transparent 50%),${t.wp}`;
+
+  // fx extra css
+  let wpExtra = '';
+  if (fx === 'grid') wpExtra = `background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:30px 30px;`;
+  if (fx === 'scanlines') wpExtra = `background-image:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.1) 2px,rgba(0,0,0,.1) 4px);`;
+
+  const footerHtml2 = showFooter ? `<div class="bio-footer">MADE WITH BIOCRAFT</div>` : '';
+
+  const html = `<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(name)} — bio</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{--accent:${accent};--sans:'Sora',sans-serif;--mono:'Space Mono',monospace}
+html,body{width:100%;min-height:100vh;font-family:var(--sans);background:${t.bg||'#0a0810'};color:#f0f0f8;display:flex;align-items:center;justify-content:center;overflow-x:hidden}
+
+/* ── AMBIENT ── */
+.ambient{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.orb{position:absolute;border-radius:50%;filter:blur(80px);animation:orbf 12s ease-in-out infinite}
+.orb1{width:500px;height:500px;background:radial-gradient(circle,${accent} 0%,transparent 70%);top:-150px;left:50%;transform:translateX(-50%);animation-delay:0s}
+.orb2{width:300px;height:300px;background:radial-gradient(circle,#f472b6 0%,transparent 70%);bottom:-80px;right:-60px;animation-delay:4s}
+.orb3{width:250px;height:250px;background:radial-gradient(circle,#22d3ee 0%,transparent 70%);bottom:100px;left:-50px;animation-delay:8s}
+@keyframes orbf{0%{opacity:0;transform:translateY(0) scale(1)}20%{opacity:.22}50%{opacity:.16;transform:translateY(-28px) scale(1.04)}80%{opacity:.2}100%{opacity:0;transform:translateY(0) scale(1)}}
+.ambient-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.015) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.015) 1px,transparent 1px);background-size:44px 44px}
+
+/* ── SCENE ── */
+.scene{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;padding:50px 20px 60px;animation:sceneIn .9s cubic-bezier(.22,1,.36,1) both}
+@keyframes sceneIn{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── IPHONE ── */
+.iphone-wrap{perspective:1200px}
+.iphone{
+  width:300px;height:618px;
+  background:linear-gradient(160deg,#1c1c26 0%,#101018 40%,#0c0c14 100%);
+  border-radius:48px;position:relative;overflow:hidden;
+  border:1.5px solid rgba(255,255,255,.13);
+  box-shadow:0 40px 100px rgba(0,0,0,.65),0 0 60px ${accent}44,inset 0 1px 0 rgba(255,255,255,.1);
+  transition:transform .5s cubic-bezier(.34,1.2,.64,1),box-shadow .5s ease;
+  transform-style:preserve-3d;
+}
+.iphone::before{content:'';position:absolute;inset:0;border-radius:48px;background:linear-gradient(135deg,rgba(255,255,255,.12) 0%,transparent 35%,transparent 70%,rgba(255,255,255,.04) 100%);pointer-events:none;z-index:10}
+.iphone::after{content:'';position:absolute;right:-3px;top:120px;width:3px;height:56px;background:linear-gradient(180deg,#28283a 0%,#16161e 100%);border-radius:0 3px 3px 0}
+
+/* Dynamic Island */
+.di{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:100px;height:28px;background:#000;border-radius:18px;z-index:20;display:flex;align-items:center;justify-content:center;gap:8px;transition:width .4s cubic-bezier(.34,1.56,.64,1),height .4s cubic-bezier(.34,1.56,.64,1),border-radius .4s ease;overflow:hidden}
+.di.expand{width:200px;height:44px;border-radius:22px}
+.di-cam{width:8px;height:8px;border-radius:50%;background:#111;border:1px solid rgba(255,255,255,.1)}
+.di-led{width:5px;height:5px;border-radius:50%;background:${accent}b3;box-shadow:0 0 6px ${accent};animation:led 3s ease-in-out infinite}
+@keyframes led{0%,100%{opacity:.6}50%{opacity:1}}
+.di-notif{display:none;align-items:center;gap:6px;font-family:monospace;font-size:10px;color:#fff;white-space:nowrap}
+.di.expand .di-notif{display:flex}
+.di.expand .di-cam,.di.expand .di-led{display:none}
+
+/* Screen */
+.screen{position:absolute;inset:0;border-radius:48px;overflow:hidden}
+
+/* Status bar */
+.sbar{position:absolute;top:0;left:0;right:0;height:52px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 24px 7px;z-index:5}
+.sbar-time{font-family:monospace;font-size:13px;font-weight:700;color:#fff;letter-spacing:.02em}
+.bat{width:20px;height:10px;border:1.5px solid rgba(255,255,255,.55);border-radius:2.5px;display:flex;align-items:center;padding:1.5px;position:relative}
+.bat::after{content:'';position:absolute;right:-3.5px;top:50%;transform:translateY(-50%);width:2px;height:5px;background:rgba(255,255,255,.45);border-radius:0 1px 1px 0}
+.bat-fill{height:100%;width:70%;background:#4ade80;border-radius:1.5px}
+
+/* Home screen */
+.hs{position:absolute;inset:0;display:flex;flex-direction:column;padding:52px 0 0;transition:transform .48s cubic-bezier(.4,0,.2,1),opacity .35s ease}
+.hs.gone{transform:translateX(-100%) scale(.95);opacity:0}
+
+/* Wallpaper */
+.wp{position:absolute;inset:0;z-index:0;background:${wpBg};${wpExtra}}
+
+/* Profile */
+.bio-profile{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;padding:8px 22px 12px}
+.bio-ring{position:relative;width:72px;height:72px;margin-bottom:10px}
+.bio-ring-glow{position:absolute;inset:-4px;border-radius:50%;animation:spin 4s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.bio-ring-mask{position:absolute;inset:3px;border-radius:50%;background:${t.bg||'#0a0810'};z-index:0}
+.bio-av{position:relative;z-index:1;width:100%;height:100%;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(124,107,255,.12);font-size:26px;overflow:hidden}
+.bio-name{font-size:17px;font-weight:700;letter-spacing:-.02em;color:#fff;margin-bottom:2px;text-shadow:0 0 24px ${accent}55}
+.bio-sub{font-size:10px;color:rgba(255,255,255,.4);letter-spacing:.05em;margin-bottom:6px}
+.bio-desc{font-size:11px;color:rgba(255,255,255,.6);line-height:1.55;text-align:center;margin-bottom:7px}
+.bio-badges{display:flex;flex-wrap:wrap;justify-content:center;gap:3px}
+.bio-badge{padding:2px 7px;border-radius:20px;font-size:8.5px;font-family:monospace;border:1px solid;letter-spacing:.03em}
+
+/* Grid */
+.grid-lbl{position:relative;z-index:2;font-family:monospace;font-size:8px;letter-spacing:.1em;color:rgba(255,255,255,.22);text-transform:uppercase;padding:0 20px;margin-bottom:7px}
+.app-grid{position:relative;z-index:2;display:grid;grid-template-columns:repeat(4,1fr);gap:12px 6px;padding:0 16px}
+.ag-icon{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;-webkit-tap-highlight-color:transparent;animation:iconIn .5s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes iconIn{from{opacity:0;transform:scale(.5) translateY(8px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.ag-icon:active .ag-box{transform:scale(.86)}
+.ag-box{width:52px;height:52px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:22px;position:relative;overflow:hidden;transition:transform .18s cubic-bezier(.34,1.56,.64,1),box-shadow .3s ease}
+.ag-box::before{content:'';position:absolute;inset:0;border-radius:13px;background:linear-gradient(135deg,rgba(255,255,255,.2) 0%,transparent 50%);pointer-events:none}
+.ag-box:hover{transform:scale(1.12) translateY(-3px)}
+.ag-lbl{font-size:8.5px;font-weight:500;color:rgba(255,255,255,.72);text-align:center;max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Dock */
+.dock{position:absolute;bottom:18px;left:18px;right:18px;z-index:5;background:rgba(255,255,255,.07);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.1);border-radius:22px;padding:9px;display:flex;justify-content:space-around;align-items:center}
+
+/* App screens */
+.ascreen{position:absolute;inset:0;border-radius:48px;overflow:hidden;z-index:15;transform:scale(.92) translateY(100%);opacity:0;transition:transform .5s cubic-bezier(.32,.72,0,1),opacity .38s ease;pointer-events:none}
+.ascreen.open{transform:scale(1) translateY(0);opacity:1;pointer-events:all}
+.ascreen.closing{transform:scale(.9) translateY(80%);opacity:0}
+.ascreen-hdr{display:flex;align-items:center;padding:58px 18px 12px;gap:10px;flex-shrink:0;position:relative;z-index:2}
+.back-btn{width:30px;height:30px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);border-radius:9px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;flex-shrink:0;transition:background .2s,transform .2s;color:#fff;font-family:monospace;border:none}
+.back-btn:hover{background:rgba(255,255,255,.14);transform:scale(1.08)}
+.back-btn:active{transform:scale(.9)}
+.ascreen-body{flex:1;overflow-y:auto;padding:0 18px 36px;scrollbar-width:none}
+.ascreen-body::-webkit-scrollbar{display:none}
+
+/* Home indicator */
+.hi{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);width:110px;height:4px;background:rgba(255,255,255,.28);border-radius:2px;z-index:20;cursor:pointer;transition:width .2s,background .2s}
+.hi:hover{width:120px;background:rgba(255,255,255,.5)}
+
+/* Label below phone */
+.phone-label{margin-top:26px;text-align:center;animation:sceneIn 1.1s .3s both}
+.phone-label h1{font-size:26px;font-weight:700;letter-spacing:-.03em;background:linear-gradient(135deg,#fff 0%,rgba(255,255,255,.5) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.phone-label p{font-size:12px;color:rgba(255,255,255,.3);margin-top:4px;letter-spacing:.04em}
+.tap-hint{display:flex;align-items:center;gap:6px;margin-top:12px;font-size:10px;color:rgba(255,255,255,.2);font-family:monospace;letter-spacing:.06em;justify-content:center;animation:hintPulse 3s ease-in-out 2s infinite}
+@keyframes hintPulse{0%,100%{opacity:.4}50%{opacity:.9}}
+.tap-dot{width:5px;height:5px;border-radius:50%;background:${accent};box-shadow:0 0 6px ${accent}}
+
+/* Bio footer */
+.bio-footer{text-align:center;margin-top:auto;padding-top:20px;font-family:monospace;font-size:9px;letter-spacing:.08em;opacity:.2;position:relative;z-index:2}
+
+/* Animations */
+@keyframes slideUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes msgPop{from{opacity:0;transform:scale(.8) translateY(6px)}to{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes tdot{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-4px);opacity:1}}
+</style>
+</head>
+<body>
+
+<div class="ambient">
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="orb orb3"></div>
+  <div class="ambient-grid"></div>
+</div>
+
+<div class="scene">
+  <div class="iphone-wrap">
+    <div class="iphone" id="iphone">
+
+      <div class="di" id="di">
+        <div class="di-cam"></div>
+        <div class="di-led"></div>
+        <div class="di-notif" id="di-n"></div>
+      </div>
+
+      <div class="screen">
+
+        <div class="hs" id="hs">
+          <div class="wp"></div>
+          <div class="sbar">
+            <span class="sbar-time" id="clk">00:00</span>
+            <div style="display:flex;align-items:center;gap:4px">
+              <span style="font-size:10px;color:rgba(255,255,255,.7)">●●●●</span>
+              <div class="bat"><div class="bat-fill"></div></div>
+            </div>
+          </div>
+
+          <div class="bio-profile">
+            ${ringStyle}
+            <div class="bio-name">${esc(name)}</div>
+            <div class="bio-sub">${esc(sub)}</div>
+            ${bioDescHtml}
+            ${badgesHtml2}
+          </div>
+
+          <div class="grid-lbl">приложения</div>
+          <div class="app-grid">${gridIcons}</div>
+
+          ${showDock ? `<div class="dock">${dockIcons}</div>` : ''}
+          ${footerHtml2}
+        </div>
+
+        ${buildScreens()}
+
+        <div class="hi" id="hi" onclick="goHome()"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="phone-label">
+    <h1>${esc(name)}</h1>
+    <p>${esc(sub)}</p>
+    <div class="tap-hint"><div class="tap-dot"></div>TAP AN APP TO EXPLORE</div>
+  </div>
+</div>
+
+<script>
+var currentApp=null,diTimer=null,ptAnim=null;
+var FX='${fx}',ACCENT='${accent}';
+
+function openApp(i){
+  if(currentApp!==null)closeApp(currentApp);
+  var sc=document.getElementById('as-'+i);
+  if(!sc)return;
+  document.getElementById('hs').classList.add('gone');
+  sc.classList.add('open');
+  currentApp=i;
+  var labels=${JSON.stringify(s.apps.map(a=>({ico:a.ico,label:a.label})))};
+  showDI(labels[i].ico,labels[i].label+' opened');
+  if(navigator.vibrate)navigator.vibrate(12);
+}
+function closeApp(i){
+  var sc=document.getElementById('as-'+i);
+  if(!sc)return;
+  sc.classList.add('closing');
+  setTimeout(function(){sc.classList.remove('open','closing')},440);
+  document.getElementById('hs').classList.remove('gone');
+  currentApp=null;
+}
+function goHome(){if(currentApp!==null)closeApp(currentApp);}
+
+function showDI(ico,txt){
+  var di=document.getElementById('di');
+  document.getElementById('di-n').innerHTML='<span style="font-size:15px">'+ico+'</span><span>'+txt+'</span>';
+  di.classList.add('expand');
+  clearTimeout(diTimer);
+  diTimer=setTimeout(function(){di.classList.remove('expand')},2600);
+}
+
+// Particles
+${fx === 'particles' ? `
+(function(){
+  var canvas=document.createElement('canvas');
+  canvas.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:1;border-radius:48px';
+  canvas.width=300;canvas.height=618;
+  document.querySelector('.wp').appendChild(canvas);
+  var ctx=canvas.getContext('2d');
+  var pts=Array.from({length:35},function(){return{x:Math.random()*300,y:Math.random()*618,r:Math.random()*1.2+.3,vx:(Math.random()-.5)*.35,vy:(Math.random()-.5)*.35,a:Math.random()*.5+.15}});
+  function loop(){
+    ctx.clearRect(0,0,300,618);
+    pts.forEach(function(p){
+      p.x+=p.vx;p.y+=p.vy;
+      if(p.x<0)p.x=300;if(p.x>300)p.x=0;if(p.y<0)p.y=618;if(p.y>618)p.y=0;
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle=ACCENT+Math.floor(p.a*255).toString(16).padStart(2,'0');
+      ctx.fill();
+    });
+    requestAnimationFrame(loop);
+  }
+  loop();
+})();` : ''}
+
+// Tilt
+var iph=document.getElementById('iphone');
+document.addEventListener('mousemove',function(e){
+  if(currentApp!==null)return;
+  var r=iph.getBoundingClientRect();
+  var dx=(e.clientX-(r.left+r.width/2))/window.innerWidth;
+  var dy=(e.clientY-(r.top+r.height/2))/window.innerHeight;
+  iph.style.transform='rotateY('+(dx*10)+'deg) rotateX('+(-dy*7)+'deg) translateY(-4px)';
+});
+document.addEventListener('mouseleave',function(){iph.style.transform='';});
+
+// Touch swipe down
+var ty0=0;
+document.addEventListener('touchstart',function(e){ty0=e.touches[0].clientY});
+document.addEventListener('touchend',function(e){if(e.changedTouches[0].clientY-ty0>60&&currentApp!==null)goHome()});
+
+// Clock
+function tick(){var n=new Date();document.getElementById('clk').textContent=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')}
+tick();setInterval(tick,10000);
+
+// Init DI
+setTimeout(function(){showDI('🦋','${esc(name)}\\'s bio')},900);
+<\/script>
+</body>
+</html>`;
+
+  const blob = new Blob([html],{type:'text/html'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (s.name.replace(/[^a-zA-Zа-яА-Я0-9]/g,'')||'bio')+'.html';
+  a.click();
+  showToast('✓ Файл скачан!');
+}
+
+function copyLink(){
+  const slug = s.name.toLowerCase().replace(/[^a-z0-9]/g,'')||'bio';
+  navigator.clipboard.writeText('https://biocraft.io/'+slug).then(()=>showToast('✓ Ссылка скопирована'));
+}
+
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2400);
+}
+
+// ══ INIT ══
+render();
+setTimeout(()=>showDI('🦋','Добро пожаловать!'),800);
+</script>
+</body>
+</html>
